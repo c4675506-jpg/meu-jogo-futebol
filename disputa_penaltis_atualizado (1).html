@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14336b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Disputa de pênaltis</title>
+<meta name="claude:search" content="Jogo de futebol de pênaltis para celular ou computador. Toque no gol para chutar e tente vencer o goleiro em cinco cobranças.">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ceu:#14336b;--texto:#fff;--bola:#ffd23f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--ceu:#08152f}}
+html,body{margin:0;height:100%}
+body{background:var(--ceu);color:var(--texto);font-family:'Lilita One',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+h1{margin:0;font-size:26px;font-weight:400}
+#placar{font-size:28px;letter-spacing:6px}
+canvas{width:min(100%,480px);min-height:0;flex:1;aspect-ratio:4/5;object-fit:contain;touch-action:manipulation;cursor:crosshair}
+#msg{min-height:28px;font-size:22px;color:var(--bola)}
+button{font:inherit;font-size:18px;padding:10px 22px;border:0;border-radius:8px;background:var(--bola);color:#14336b}
+#menu{display:flex;flex-direction:column;gap:12px;width:min(86%,340px);max-height:88vh;overflow:auto}
+input{font:inherit;font-size:18px;padding:9px;border-radius:8px;border:0;background:#fff;color:#14336b;min-width:0}
+#nickLinha{display:flex;gap:7px;align-items:center}#nick{flex:1;width:100%;box-sizing:border-box}#trocarNick{white-space:nowrap;padding:9px 12px;font-size:15px}#ranking{width:min(92%,460px);max-height:220px;overflow:auto;background:#0b2450;border:2px solid #ffd23f;border-radius:12px;padding:10px;box-sizing:border-box}
+#ranking h2{font-size:22px;margin:2px 0 8px}
+#rankingLista{font:16px system-ui,sans-serif;text-align:left}
+.ranklinha{display:flex;justify-content:space-between;gap:8px;padding:5px;border-bottom:1px solid #ffffff33}
+#rankTipo{width:100%;margin-bottom:8px}
+#menu[hidden],#jogo[hidden]{display:none}
+#jogo{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;height:80%}
+#cerimonia{width:min(92%,480px);box-sizing:border-box;padding:22px 14px;border-radius:18px;background:linear-gradient(160deg,#123b79,#071b3e);border:3px solid #ffd23f;box-shadow:0 0 28px #ffd23f66;animation:entrada .8s ease both}
+#cerimonia[hidden]{display:none}
+#cerimonia .trofeu{font-size:76px;line-height:1.2;animation brilho 1.5s ease-in-out infinite alternate}
+#cerimonia .bandeira{font-size:58px;margin:8px}
+#cerimonia h2{font-size:30px;color:#ffd23f;margin:8px 0}
+#cerimonia p{font-size:19px;margin:8px}
+#cerimonia .time-campeao{font-size:26px;color:#fff}
+#cerimonia .jogadores{font-size:35px;letter-spacing:3px;margin:18px 0 12px}
+@keyframes entrada{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+@keyframes brilho{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-9px) rotate(4deg);filter:drop-shadow(0 0 15px #ffd23f)}}
+label{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:18px}
+select{font:inherit;font-size:18px;padding:8px;border-radius:8px;background:#fff;color:#14336b}
+</style>
+</head>
+<body>
+<h1 id="titulo"></h1>
+<form id="menu">
+<label><span id="lNick">Nick do jogador</span><div id="nickLinha"><input id="nick" maxlength="18" required autocomplete="nickname" placeholder="Digite seu nick"><button id="trocarNick" type="button" hidden>Trocar nick</button></div></label>
+<label><span id="lPais">SEU PAÍS</span><select id="pais" required></select></label>
+<label><span id="lModo">Modo de jogo</span><select id="modo"><option value="copa">Copa do Mundo</option><option value="champions">Champions League</option><option value="brasileirao">Brasileirão</option></select></label>
+<label><span id="lTime"></span><select id="time"></select></label>
+<label><span id="lNivel"></span><select id="nivel"></select></label>
+<label><span id="lLingua"></span><select id="lingua"><option value="0">Português</option><option value="1">English</option><option value="2">Español</option><option value="3">Français</option><option value="4">Deutsch</option><option value="5">中文</option></select></label>
+<button id="ok"></button>
+</form>
+<section id="ranking"><h2 id="rankTitulo">🏆 TOP RANKING</h2><select id="rankTipo" aria-label="Competição e alcance do ranking"><option value="global_copa">Global da Copa do Mundo</option><option value="global_champions">Global da Champions League</option><option value="global_brasileirao">Global do Brasileirão</option><option value="nacional_copa">Nacional da Copa do Mundo</option><option value="nacional_champions">Nacional da Champions League</option><option value="nacional_brasileirao">Nacional do Brasileirão</option></select>
+<select id="rankDificuldade" aria-label="Dificuldade do ranking">
+<option value="0">Fácil</option><option value="1">Iniciante</option><option value="2">Normal</option><option value="3">Difícil</option><option value="4">Impossível</option>
+</select><div id="rankingLista"></div></section>
+<div id="jogo" hidden>
+<div id="fase"></div>
+<div id="placar" aria-live="polite"></div>
+<canvas id="c" width="400" height="500" aria-label="Gol: toque para chutar"></canvas>
+<div id="msg" aria-live="polite"></div>
+<button id="novo" type="button"></button>
+<div id="cerimonia" hidden aria-live="polite"></div>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),msg=document.getElementById('msg'),placar=document.getElementById('placar');
+let res,chute,t,gk,bola,fase,rivais,espera;
+let jogador={nick:'',pais:''};
+const RANK_KEY='penaltis_rank_v1';
+const PERFIL_KEY='penaltis_perfil_v1';
+let perfilSalvo={};try{perfilSalvo=JSON.parse(localStorage.getItem(PERFIL_KEY)||'{}')}catch{perfilSalvo={}}
+
+const TIMES=[['🇧🇷',['Brasil', 'Brazil', 'Brasil'],['#ffdf00','#009c3b']],['🇦🇷',['Argentina', 'Argentina', 'Argentina'],['#75aadb','#fff']],['🇫🇷',['França', 'France', 'Francia'],['#1f2f6f','#e1000f']],['🇵🇹',['Portugal', 'Portugal', 'Portugal'],['#c8102e','#046a38']],['🇪🇸',['Espanha', 'Spain', 'España'],['#c60b1e','#ffc400']],['🇩🇪',['Alemanha', 'Germany', 'Alemania'],['#fff','#111']],['🇮🇹',['Itália', 'Italy', 'Italia'],['#0066cc','#fff']],['🏴󠁧󠁢󠁥󠁮󠁧󠁿',['Inglaterra', 'England', 'Inglaterra'],['#fff','#cf142b']],['🇳🇱',['Holanda', 'Netherlands', 'Países Bajos'],['#ff6c00','#fff']],['🇧🇪',['Bélgica', 'Belgium', 'Bélgica'],['#e30613','#fdda24']],['🇭🇷',['Croácia', 'Croatia', 'Croacia'],['#e30613','#fff']],['🇺🇾',['Uruguai', 'Uruguay', 'Uruguay'],['#6cb4ee','#111']],['🇨🇴',['Colômbia', 'Colombia', 'Colombia'],['#fcd116','#003893']],['🇲🇽',['México', 'Mexico', 'México'],['#006847','#ce1126']],['🇺🇸',['Estados Unidos', 'United States', 'Estados Unidos'],['#fff','#0a3161']],['🇯🇵',['Japão', 'Japan', 'Japón'],['#14286e','#fff']],['🇰🇷',['Coreia do Sul', 'South Korea', 'Corea del Sur'],['#e4002b','#111']],['🇲🇦',['Marrocos', 'Morocco', 'Marruecos'],['#c1272d','#006233']],['🇸🇳',['Senegal', 'Senegal', 'Senegal'],['#00853f','#fdef42']],['🇨🇭',['Suíça', 'Switzerland', 'Suiza'],['#d52b1e','#fff']],
+['🇵🇾',['Paraguai','Paraguay','Paraguay'],['#d52b1e','#fff']],['🇨🇱',['Chile','Chile','Chile'],['#d52b1e','#0039a6']],['🇵🇪',['Peru','Peru','Perú'],['#fff','#d91023']],['🇪🇨',['Equador','Ecuador','Ecuador'],['#ffdd00','#034ea2']],['🇨🇦',['Canadá','Canada','Canadá'],['#d80621','#fff']],
+['🇦🇺',['Austrália','Australia','Australia'],['#ffcd00','#00843d']],['🇳🇬',['Nigéria','Nigeria','Nigeria'],['#008751','#fff']],['🇪🇬',['Egito','Egypt','Egipto'],['#ce1126','#111']],['🇬🇭',['Gana','Ghana','Ghana'],['#fff','#111']],['🇨🇲',['Camarões','Cameroon','Camerún'],['#007a5e','#ce1126']],
+['🇩🇿',['Argélia','Algeria','Argelia'],['#fff','#006233']],['🇸🇦',['Arábia Saudita','Saudi Arabia','Arabia Saudita'],['#006c35','#fff']],['🇮🇷',['Irã','Iran','Irán'],['#fff','#da0000']],['🇶🇦',['Catar','Qatar','Catar'],['#8a1538','#fff']],['🇩🇰',['Dinamarca','Denmark','Dinamarca'],['#c8102e','#fff']],
+['🇸🇪',['Suécia','Sweden','Suecia'],['#fecc00','#006aa7']],['🇳🇴',['Noruega','Norway','Noruega'],['#ba0c2f','#00205b']],['🇵🇱',['Polônia','Poland','Polonia'],['#fff','#dc143c']],['🏴󠁧󠁢󠁳󠁣󠁴󠁿',['Escócia','Scotland','Escocia'],['#0b1f4d','#fff']],['🇹🇷',['Turquia','Turkey','Turquía'],['#e30a17','#fff']]];
+
+const SELECOES=TIMES;
+const PAISES=TIMES.map(t=>({nome:t[1][0],bandeira:t[0]}));
+const CLUBES=[
+['🇪🇸',['Real Madrid','Real Madrid','Real Madrid'],['#fff','#f5c400']],
+['🇪🇸',['Barcelona','Barcelona','Barcelona'],['#164194','#a50044']],
+['🇬🇧',['Manchester City','Manchester City','Manchester City'],['#6caddf','#fff']],
+['🇬🇧',['Liverpool','Liverpool','Liverpool'],['#c8102e','#00b2a9']],
+['🇬🇧',['Arsenal','Arsenal','Arsenal'],['#ef0107','#fff']],
+['🇬🇧',['Manchester United','Manchester United','Manchester United'],['#da291c','#fbe122']],
+['🇩🇪',['Bayern de Munique','Bayern Munich','Bayern Múnich'],['#dc052d','#fff']],
+['🇩🇪',['Borussia Dortmund','Borussia Dortmund','Borussia Dortmund'],['#fdef00','#111']],
+['🇫🇷',['Paris Saint-Germain','Paris Saint-Germain','Paris Saint-Germain'],['#004170','#da291c']],
+['🇮🇹',['Inter de Milão','Inter Milan','Inter de Milán'],['#0068a8','#111']],
+['🇮🇹',['Milan','AC Milan','Milan'],['#fb090b','#111']],
+['🇮🇹',['Juventus','Juventus','Juventus'],['#111','#fff']],
+['🇵🇹',['Porto','Porto','Oporto'],['#003da5','#fff']],
+['🇵🇹',['Benfica','Benfica','Benfica'],['#e31b23','#fff']],
+['🇳🇱',['Ajax','Ajax','Ajax'],['#d2122e','#fff']],
+['🇪🇸',['Atlético de Madrid','Atlético Madrid','Atlético de Madrid'],['#cb3524','#fff']]
+];
+const BRASILEIRAO=[
+['🇧🇷',['Athletico Paranaense','Athletico Paranaense','Athletico Paranaense'],['#c8102e','#111']],
+['🇧🇷',['Atlético-MG','Atlético Mineiro','Atlético Mineiro'],['#111','#fff']],
+['🇧🇷',['Bahia','Bahia','Bahia'],['#0066a1','#fff']],
+['🇧🇷',['Botafogo','Botafogo','Botafogo'],['#111','#fff']],
+['🇧🇷',['Chapecoense','Chapecoense','Chapecoense'],['#08783e','#fff']],
+['🇧🇷',['Corinthians','Corinthians','Corinthians'],['#111','#fff']],
+['🇧🇷',['Coritiba','Coritiba','Coritiba'],['#08783e','#fff']],
+['🇧🇷',['Cruzeiro','Cruzeiro','Cruzeiro'],['#003da5','#fff']],
+['🇧🇷',['Flamengo','Flamengo','Flamengo'],['#c8102e','#111']],
+['🇧🇷',['Fluminense','Fluminense','Fluminense'],['#7a263a','#08783e']],
+['🇧🇷',['Grêmio','Gremio','Gremio'],['#00a3e0','#111']],
+['🇧🇷',['Internacional','Internacional','Internacional'],['#c8102e','#fff']],
+['🇧🇷',['Mirassol','Mirassol','Mirassol'],['#08783e','#ffdf00']],
+['🇧🇷',['Palmeiras','Palmeiras','Palmeiras'],['#08783e','#fff']],
+['🇧🇷',['Red Bull Bragantino','Red Bull Bragantino','Red Bull Bragantino'],['#fff','#c8102e']],
+['🇧🇷',['Remo','Remo','Remo'],['#003da5','#fff']],
+['🇧🇷',['Santos','Santos','Santos'],['#111','#fff']],
+['🇧🇷',['São Paulo','Sao Paulo','São Paulo'],['#fff','#c8102e']],
+['🇧🇷',['Vasco','Vasco','Vasco'],['#111','#fff']],
+['🇧🇷',['Vitória','Vitoria','Vitória'],['#c8102e','#111']]
+];
+const T=[
+{titulo:'Copa do Mundo nos pênaltis',modo:'Modo de jogo',copa:'Copa do Mundo',champions:'Champions League',brasileirao:'Brasileirão',time:'Seleção',nivel:'Dificuldade',lingua:'Idioma',ok:'Confirmar',menu:'Voltar ao menu',niveis:['Fácil','Iniciante','Normal','Difícil','Impossível'],fases:['Oitavas','Quartas','Semifinal','Final'],toque:'Toque no gol para chutar',gol:'GOOOL!',defesa:'Defendeu o goleiro!',trave:'Na trave!',fora:'Pra fora!',sai:'Eliminado',passa:'Classificado',campeao:'Campeão do mundo',cerTitulo:'🏆 CAMPEÃO DO MUNDO!',cerSub:'A seleção inteira comemora a conquista!',cerTime:'SELEÇÃO CAMPEÃ',cerVoltar:'Voltar ao menu'},
+{titulo:'World Cup penalties',modo:'Game mode',copa:'World Cup',champions:'Champions League',brasileirao:'Brazilian League',time:'Team',nivel:'Difficulty',lingua:'Language',ok:'Confirm',menu:'Back to menu',niveis:['Easy','Beginner','Normal','Hard','Impossible'],fases:['Round of 16','Quarterfinal','Semifinal','Final'],toque:'Tap the goal to shoot',gol:'GOAL!',defesa:'Saved by the keeper!',trave:'Off the post!',fora:'Wide!',sai:'Knocked out',passa:'You advance',campeao:'World champion',cerTitulo:'🏆 WORLD CHAMPIONS!',cerSub:'The whole team celebrates the victory!',cerTime:'CHAMPIONS',cerVoltar:'Back to menu'},
+{titulo:'Mundial a penaltis',modo:'Modo de juego',copa:'Copa del Mundo',champions:'Champions League',brasileirao:'Brasileirão',time:'Selección',nivel:'Dificultad',lingua:'Idioma',ok:'Confirmar',menu:'Volver al menú',niveis:['Fácil','Principiante','Normal','Difícil','Imposible'],fases:['Octavos','Cuartos','Semifinal','Final'],toque:'Toca el arco para patear',gol:'¡GOOOL!',defesa:'¡Atajó el portero!',trave:'¡Al palo!',fora:'¡Afuera!',sai:'Eliminado',passa:'Clasificado',campeao:'Campeón del mundo',cerTitulo:'🏆 ¡CAMPEONES DEL MUNDO!',cerSub:'¡Todo el equipo celebra la victoria!',cerTime:'SELECCIÓN CAMPEONA',cerVoltar:'Volver al menú'},
+{titulo:'Coupe du monde aux tirs au but',modo:'Mode de jeu',copa:'Coupe du monde',champions:'Ligue des champions',brasileirao:'Championnat du Brésil',time:'Équipe',nivel:'Difficulté',lingua:'Langue',ok:'Confirmer',menu:'Retour au menu',niveis:['Facile','Débutant','Normal','Difficile','Impossible'],fases:['Huitièmes','Quarts','Demi-finale','Finale'],toque:'Touche le but pour tirer',gol:'BUUUT !',defesa:'Arrêt du gardien !',trave:'Sur le poteau !',fora:'À côté !',sai:'Éliminé',passa:'Qualifié',campeao:'Champion du monde',cerTitulo:'🏆 CHAMPIONS DU MONDE !',cerSub:'Toute l’équipe célèbre la victoire !',cerTime:'ÉQUIPE CHAMPIONNE',cerVoltar:'Retour au menu'},
+{titulo:'WM im Elfmeterschießen',modo:'Spielmodus',copa:'Weltmeisterschaft',champions:'Champions League',brasileirao:'Brasilianische Liga',time:'Mannschaft',nivel:'Schwierigkeit',lingua:'Sprache',ok:'Bestätigen',menu:'Zurück zum Menü',niveis:['Leicht','Anfänger','Normal','Schwer','Unmöglich'],fases:['Achtelfinale','Viertelfinale','Halbfinale','Finale'],toque:'Tippe aufs Tor zum Schießen',gol:'TOOOR!',defesa:'Der Torwart hält!',trave:'Am Pfosten!',fora:'Vorbei!',sai:'Ausgeschieden',passa:'Weiter',campeao:'Weltmeister',cerTitulo:'🏆 WELTMEISTER!',cerSub:'Das ganze Team feiert den Sieg!',cerTime:'WELTMEISTER-TEAM',cerVoltar:'Zurück zum Menü'},
+{titulo:'世界杯点球大战',modo:'游戏模式',copa:'世界杯',champions:'欧洲冠军联赛',brasileirao:'巴西联赛',time:'球队',nivel:'难度',lingua:'语言',ok:'确认',menu:'返回菜单',niveis:['简单','新手','普通','困难','不可能'],fases:['16强赛','1/4决赛','半决赛','决赛'],toque:'点击球门射门',gol:'进球了！',defesa:'门将扑出！',trave:'打中门框！',fora:'射偏了！',sai:'淘汰',passa:'晋级',campeao:'世界冠军',cerTitulo:'🏆 世界冠军！',cerSub:'全队一起庆祝胜利！',cerTime:'冠军球队',cerVoltar:'返回菜单'}];
+const MAIS=[
+'Brésil,Argentine,France,Portugal,Espagne,Allemagne,Italie,Angleterre,Pays-Bas,Belgique,Croatie,Uruguay,Colombie,Mexique,États-Unis,Japon,Corée du Sud,Maroc,Sénégal,Suisse,Paraguay,Chili,Pérou,Équateur,Canada,Australie,Nigeria,Égypte,Ghana,Cameroun,Algérie,Arabie saoudite,Iran,Qatar,Danemark,Suède,Norvège,Pologne,Écosse,Turquie',
+'Brasilien,Argentinien,Frankreich,Portugal,Spanien,Deutschland,Italien,England,Niederlande,Belgien,Kroatien,Uruguay,Kolumbien,Mexiko,USA,Japan,Südkorea,Marokko,Senegal,Schweiz,Paraguay,Chile,Peru,Ecuador,Kanada,Australien,Nigeria,Ägypten,Ghana,Kamerun,Algerien,Saudi-Arabien,Iran,Katar,Dänemark,Schweden,Norwegen,Polen,Schottland,Türkei',
+'巴西,阿根廷,法国,葡萄牙,西班牙,德国,意大利,英格兰,荷兰,比利时,克罗地亚,乌拉圭,哥伦比亚,墨西哥,美国,日本,韩国,摩洛哥,塞内加尔,瑞士,巴拉圭,智利,秘鲁,厄瓜多尔,加拿大,澳大利亚,尼日利亚,埃及,加纳,喀麦隆,阿尔及利亚,沙特阿拉伯,伊朗,卡塔尔,丹麦,瑞典,挪威,波兰,苏格兰,土耳其'].map(t=>t.split(','));
+let L=T[0],TIMES_ATIVAS=SELECOES;
+const $=id=>document.getElementById(id);
+const nome=i=>{
+  const l=+$('lingua').value;
+  const elenco=TIMES_ATIVAS;
+  if(elenco===SELECOES && l>=3 && MAIS[l-3] && MAIS[l-3][i]) return elenco[i][0]+' '+MAIS[l-3][i];
+  return elenco[i][0]+' '+(l<3?elenco[i][1][l]:elenco[i][1][Math.min(l,2)]);
+};
+function traduz(){const l=+$('lingua').value;L=T[l];document.documentElement.lang=['pt-BR','en','es','fr','de','zh'][l];
+ for(const [id,k] of [['titulo','titulo'],['lTime','time'],['lNivel','nivel'],['lLingua','lingua'],['ok','ok'],['novo','menu'],['lModo','modo']])$(id).textContent=L[k];
+ $('lNick').textContent=['Nick do jogador','Player nickname','Nick del jugador','Pseudo du joueur','Spielername','玩家昵称'][l];$('lPais').textContent=['SEU PAÍS','YOUR COUNTRY','TU PAÍS','VOTRE PAYS','DEIN LAND','你的国家'][l];$('trocarNick').textContent=nickEditando?['Salvar nick','Save nickname','Guardar nick','Enregistrer','Speichern','保存昵称'][l]:['Trocar nick','Change nickname','Cambiar nick','Changer','Ändern','更改昵称'][l];$('rankTitulo').textContent=['🏆 TOP RANKING','🏆 TOP RANKING','🏆 CLASIFICACIÓN','🏆 CLASSEMENT','🏆 RANGLISTE','🏆 排行榜'][l];
+ const rankLabels=[
+ ['Global da Copa do Mundo','Global da Champions League','Global do Brasileirão','Nacional da Copa do Mundo','Nacional da Champions League','Nacional do Brasileirão'],
+ ['World Cup Global','Champions League Global','Brazilian League Global','World Cup National','Champions League National','Brazilian League National'],
+ ['Global Copa del Mundo','Global Champions League','Global Brasileirão','Nacional Copa del Mundo','Nacional Champions League','Nacional Brasileirão'],
+ ['Mondial Coupe du monde','Mondial Ligue des champions','Mondial championnat du Brésil','National Coupe du monde','National Ligue des champions','National championnat du Brésil'],
+ ['Weltweit Weltmeisterschaft','Weltweit Champions League','Weltweit Brasilianische Liga','National Weltmeisterschaft','National Champions League','National Brasilianische Liga'],
+ ['世界杯全球榜','欧冠全球榜','巴西联赛全球榜','世界杯国家榜','欧冠国家榜','巴西联赛国家榜']
+ ];
+ Array.from($('rankTipo').options).forEach((o,i)=>o.textContent=rankLabels[l][i]);
+ Array.from($('rankDificuldade').options).forEach((o,i)=>o.textContent=L.niveis[i]);
+ const paisAtual=$('pais').value;$('pais').replaceChildren(new Option(['SEU PAÍS','YOUR COUNTRY','TU PAÍS','VOTRE PAYS','DEIN LAND','你的国家'][l],''),...PAISES.map((p,i)=>new Option(p.bandeira+' '+p.nome,i)));const paisEscolhido=paisAtual!==''?paisAtual:perfilSalvo.pais;if(paisEscolhido!==undefined&&paisEscolhido!==''&&+paisEscolhido<PAISES.length)$('pais').value=String(paisEscolhido);renderRanking();
+ const modo=$('modo').value; $('lTime').textContent=modo==='brasileirao'?['Clube','Club','Club','Club','Verein','俱乐部'][l]:L.time; $('modo').options[0].textContent=L.copa; $('modo').options[1].textContent=L.champions; $('modo').options[2].textContent=L.brasileirao;
+ TIMES_ATIVAS=modo==='champions'?CLUBES:modo==='brasileirao'?BRASILEIRAO:SELECOES;
+ let t=+time.value||0;const n=$('nivel').selectedIndex<0?2:$('nivel').selectedIndex;
+ time.replaceChildren(...TIMES_ATIVAS.map((_,i)=>new Option(nome(i),i)));if(t>=TIMES_ATIVAS.length)t=0;time.value=t;
+ $('nivel').replaceChildren(...L.niveis.map((v,i)=>new Option(v,i)));$('nivel').selectedIndex=n}
+const time=document.getElementById('time'),faseEl=document.getElementById('fase'),FASES=['Oitavas','Quartas','Semifinal','Final'];
+let nickEditando=!perfilSalvo.nick;
+function prepararPerfil(){
+  // Sempre restaura do localStorage (garante que o nick não some ao voltar do jogo ou recarregar)
+  try{perfilSalvo=JSON.parse(localStorage.getItem(PERFIL_KEY)||'{}')}catch{perfilSalvo={}}
+  if(perfilSalvo.nick){
+    $('nick').value=perfilSalvo.nick;
+    nickEditando=false;
+    $('nick').readOnly=true;
+    $('trocarNick').hidden=false;
+    $('trocarNick').textContent=['Trocar nick','Change nickname','Cambiar nick','Changer','Ändern','更改昵称'][+$('lingua').value||0];
+  }else{
+    $('nick').value='';
+    $('nick').readOnly=false;
+    $('trocarNick').hidden=true;
+  }
+  if(perfilSalvo.pais!==undefined&&perfilSalvo.pais!=='')$('pais').value=String(perfilSalvo.pais);
+  jogador.nick=perfilSalvo.nick||'';
+  jogador.pais=perfilSalvo.pais||'';
+}
+function salvarPerfil(){
+  const nick=$('nick').value.trim();
+  if(!nick)return;
+  perfilSalvo={nick:nick,pais:$('pais').value};
+  localStorage.setItem(PERFIL_KEY,JSON.stringify(perfilSalvo));
+  jogador.nick=perfilSalvo.nick;
+  jogador.pais=perfilSalvo.pais;
+  nickEditando=false;
+  $('nick').readOnly=true;
+  $('trocarNick').hidden=false;
+  $('trocarNick').textContent=['Trocar nick','Change nickname','Cambiar nick','Changer','Ändern','更改昵称'][+$('lingua').value];
+  renderRanking();
+}
+function lerRanking(){try{return JSON.parse(localStorage.getItem(RANK_KEY)||'[]')}catch{return []}}
+function renderRanking(){
+ const escolha=$('rankTipo').value;
+ const tipo=escolha.startsWith('nacional')?'nacional':'global';
+ const modoRank=escolha.endsWith('_champions')?'champions':escolha.endsWith('_brasileirao')?'brasileirao':'copa';
+ const dificuldade=+$('rankDificuldade').value;
+ let lista=lerRanking().filter(p=>(p.dificuldade??2)===dificuldade&&(p.modo||'copa')===modoRank);
+ if(tipo==='nacional'){const paisSelecionado=$('pais').value!==''?+$('pais').value:(jogador.pais!==''?+jogador.pais:null);lista=paisSelecionado===null?[]:lista.filter(p=>p.pais===paisSelecionado);}
+ lista.sort((a,b)=>b.titulos-a.titulos||a.nick.localeCompare(b.nick));
+ const msgVazio=tipo==='nacional'&&$('pais').value===''&&jogador.pais===''?['Escolha seu país para ver o ranking nacional.','Choose your country to see the national ranking.','Elige tu país para ver la clasificación nacional.','Choisissez votre pays pour voir le classement national.','Wähle dein Land für die nationale Rangliste.','选择国家以查看国家排行榜。'][+$('lingua').value]:['Seja o primeiro a conquistar um título neste ranking!','Be the first to win a title in this ranking!','¡Sé el primero en ganar un título en esta clasificación!','Soyez le premier à gagner un titre dans ce classement !','Sei der Erste, der einen Titel in dieser Rangliste gewinnt!','成为第一个在此排行榜夺冠的人！'][+$('lingua').value];
+ $('rankingLista').innerHTML=lista.length?lista.slice(0,20).map((p,i)=>`<div class="ranklinha"><span>${i+1}. ${String(p.nick).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))} · ${PAISES[p.pais]?.bandeira||'🌍'} ${PAISES[p.pais]?.nome||''}</span><b>🏆 ${p.titulos}</b></div>`).join(''):`<p>${msgVazio}</p>`;
+}
+function salvarTitulo(){
+ const lista=lerRanking(),dificuldade=+$('nivel').value,modo=$('modo').value;
+ let p=lista.find(p=>p.nick.toLowerCase()===jogador.nick.toLowerCase()&&p.pais===+jogador.pais&&(p.dificuldade??2)===dificuldade&&(p.modo||'copa')===modo);
+ if(!p){p={nick:jogador.nick,pais:+jogador.pais,dificuldade,modo,titulos:0};lista.push(p)}
+ p.titulos++;localStorage.setItem(RANK_KEY,JSON.stringify(lista));renderRanking()
+}
+$('rankTipo').onchange=renderRanking;$('rankDificuldade').onchange=renderRanking;$('pais').onchange=()=>{jogador.pais=$('pais').value;perfilSalvo.pais=$('pais').value;try{localStorage.setItem(PERFIL_KEY,JSON.stringify(perfilSalvo))}catch{}renderRanking()};
+$('trocarNick').onclick=()=>{if(!nickEditando){nickEditando=true;$('nick').readOnly=false;$('nick').focus();$('trocarNick').textContent=['Salvar nick','Save nickname','Guardar nick','Enregistrer','Speichern','保存昵称'][+$('lingua').value];}else{if(!$('nick').value.trim())return;$('nick').value=$('nick').value.trim();salvarPerfil();}};
+function novo(){clearTimeout(espera);$('cerimonia').hidden=true;$('fase').hidden=false;placar.hidden=false;c.hidden=false;msg.hidden=false;$('novo').hidden=false;fase=0;rivais=TIMES_ATIVAS.map((_,i)=>i).filter(i=>i!==+time.value).sort(()=>Math.random()-.5);rodada()}
+function rodada(){res=[];reset();
+  const fasesChamp=[
+    ['Oitavas de final','Quartas de final','Semifinal','Final'],
+    ['Round of 16','Quarterfinal','Semifinal','Final'],
+    ['Octavos de final','Cuartos de final','Semifinal','Final'],
+    ['Huitièmes de finale','Quarts de finale','Demi-finale','Finale'],
+    ['Achtelfinale','Viertelfinale','Halbfinale','Finale'],
+    ['16强赛','1/4决赛','半决赛','决赛']
+  ];
+  const modoAtual=$('modo').value;
+  const fasesBrasileirao=[['Rodada 1','Rodada 2','Rodada 3','Final'],['Round 1','Round 2','Round 3','Final'],['Jornada 1','Jornada 2','Jornada 3','Final'],['Tour 1','Tour 2','Tour 3','Finale'],['Runde 1','Runde 2','Runde 3','Finale'],['第1轮','第2轮','第3轮','决赛']];
+  const fasesModo=modoAtual==='champions'?fasesChamp[+$('lingua').value]:modoAtual==='brasileirao'?fasesBrasileirao[+$('lingua').value]:L.fases;
+  faseEl.textContent=`${fasesModo[fase]}: ${nome(+time.value)} x ${nome(rivais[fase])}`;msg.textContent=L.toque;marca()}
+$('lingua').onchange=traduz;$('modo').onchange=()=>{traduz();};
+$('menu').onsubmit=e=>{e.preventDefault();jogador.nick=$('nick').value.trim();jogador.pais=$('pais').value;if(!jogador.nick){$('nick').focus();return}if(jogador.pais===''){ $('pais').focus();return }salvarPerfil();renderRanking();$('menu').hidden=true;$('ranking').hidden=true;$('jogo').hidden=false;novo()};
+function reset(){chute=null;t=0;gk={x:200,y:200,a:0};bola={x:200,y:430,r:18}}
+function marca(){placar.textContent=[0,1,2,3,4].map(i=>res[i]===undefined?'⚪':res[i]?'⚽':'❌').join('')}
+c.addEventListener('pointerdown',e=>{
+ if(chute||res.length>=5)return;
+ const b=c.getBoundingClientRect(),esc=Math.min(b.width/400,b.height/500);
+ const px=(e.clientX-b.left-(b.width-400*esc)/2)/esc,py=(e.clientY-b.top-(b.height-500*esc)/2)/esc;
+ const d=$('nivel').selectedIndex,chance=[0,.1,.25,.45,.9][d]+(d>0&&d<4?fase*.07:0),esperto=Math.random()<chance;
+ let gx=[80,200,320][Math.random()*3|0],gy=Math.random()<.5?150:220;
+ if(esperto){gx=d===4?px:px<140?80:px>260?320:200;gy=d===4?py:py<185?150:220}
+ chute={x:px,y:py,gx,gy};msg.textContent=''});
+function fim(){
+ const {x:px,y:py,gx,gy}=chute;
+ const a=(gx-200)/120*1.1,dx=px-gx,dy=py-gy,lx=dx*Math.cos(a)+dy*Math.sin(a),ly=dy*Math.cos(a)-dx*Math.sin(a);
+ const toca=(x0,y0,x1,y1)=>Math.hypot(Math.max(x0-lx,0,lx-x1),Math.max(y0-ly,0,ly-y1))<11;
+ const defesa=toca(-24,-22,24,48)||toca(-59,-33,59,-10)||toca(-20,48,20,76)||Math.hypot(lx,ly+40)<31;
+ const dentro=px>55&&px<345&&py>115&&py<275;
+ const trave=!dentro&&px>25&&px<375&&py>85&&py<275;
+ const gol=dentro&&!defesa;
+ res.push(gol);marca();
+ msg.textContent=gol?L.gol:defesa?L.defesa:trave?L.trave:L.fora;
+ espera=setTimeout(()=>{if(res.length<5){reset();return}
+  const g=res.filter(Boolean).length;
+  if(g<3)msg.textContent=`${L.sai}: ${g}/5`;
+  else if(fase===3){msg.textContent=`🏆 ${L.campeao}: ${nome(+time.value)}`;mostrarCerimonia()}
+  else{msg.textContent=`${L.passa}: ${g}/5`;espera=setTimeout(()=>{fase++;rodada()},1600)}},900)}
+function mostrarCerimonia(){
+ salvarTitulo();
+ const selecionada=TIMES_ATIVAS[+time.value];
+ $('fase').hidden=true;placar.hidden=true;c.hidden=true;msg.hidden=true;$('novo').hidden=true;
+ const el=$('cerimonia');el.hidden=false;
+ el.innerHTML=`<div class="trofeu">🏆</div><h2>${$('modo').value==='brasileirao'?'🏆 CAMPEÃO DO BRASILEIRÃO':L.cerTitulo}</h2><div class="bandeira">${selecionada[0]}</div><div class="time-campeao">${nome(+time.value)}</div><p>${L.cerTime}</p><div class="jogadores">🧍🏻‍♂️ 🧍🏽‍♂️ 🧍🏼‍♂️ 🧍🏿‍♂️ 🧍🏻‍♂️</div><p>🎉 🎊 ⭐ 🎉 🎊</p><p>${L.cerSub}</p><button id="cerVoltar" type="button">${L.cerVoltar}</button>`;
+ $('cerVoltar').onclick=()=>{el.hidden=true;$('fase').hidden=false;placar.hidden=false;c.hidden=false;msg.hidden=false;$('novo').hidden=false;$('jogo').hidden=true;$('menu').hidden=false;$('ranking').hidden=false;prepararPerfil();};
+}
+function ret(cor,a,b,w,h){x.fillStyle=cor;x.fillRect(a,b,w,h)}
+function circ(cor,a,b,r){x.fillStyle=cor;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
+function desenha(){
+ x.clearRect(0,0,400,500);
+ for(let i=0;i<6;i++)ret(i%2?'#2f9e55':'#38b060',0,270+i*40,400,40);
+ x.strokeStyle='#ffffff55';x.lineWidth=2;
+ for(let i=40;i<=360;i+=20){x.beginPath();x.moveTo(i,100);x.lineTo(i,270);x.stroke()}
+ for(let j=100;j<=270;j+=20){x.beginPath();x.moveTo(40,j);x.lineTo(360,j);x.stroke()}
+ x.strokeStyle='#fff';x.lineWidth=8;x.strokeRect(40,100,320,170);
+ if(chute&&t<1){t=Math.min(1,t+.04);
+  gk={x:200+(chute.gx-200)*t,y:200+(chute.gy-200)*t,a:(chute.gx-200)/120*t*1.1};
+  bola={x:200+(chute.x-200)*t,y:430+(chute.y-430)*t,r:18-7*t};
+  if(t===1)fim()}
+ x.save();x.translate(gk.x,gk.y);x.rotate(gk.a);
+ // Goleiro usa as cores do adversário (rival), não do time do jogador
+ const idxRival=(typeof rivais!=='undefined' && rivais && rivais[fase]!==undefined)?rivais[fase]:+time.value;
+ const [bandeira,,[camisa,manga]]=TIMES_ATIVAS[idxRival];
+ const forma=(cor,p)=>{x.fillStyle=cor;x.strokeStyle='#0007';x.lineWidth=1.5;x.beginPath();p.forEach(([a,b])=>x.lineTo(a,b));x.closePath();x.fill();x.stroke()};
+ for(const s of [-1,1]){
+  forma('#f1c27d',[[s*34,-18],[s*48,-30],[s*53,-23],[s*39,-10]]);
+  forma(manga,[[s*12,-22],[s*24,-21],[s*40,-23],[s*34,-9],[s*20,-3]]);}
+ forma(camisa,[[-12,-22],[12,-22],[24,-20],[21,28],[-21,28],[-24,-20]]);
+ forma(manga,[[-9,-22],[9,-22],[0,-12]]);
+ if($('modo').value==='champions'||$('modo').value==='brasileirao'){
+  // Escudo personalizado do clube adversário: usa as cores oficiais e iniciais
+  x.save();x.translate(0,1);
+  x.fillStyle='#fff';x.strokeStyle=camisa;x.lineWidth=3;
+  x.beginPath();x.moveTo(-14,-12);x.lineTo(14,-12);x.lineTo(12,8);x.lineTo(0,19);x.lineTo(-12,8);x.closePath();x.fill();x.stroke();
+  x.fillStyle=camisa;x.beginPath();x.moveTo(-10,-8);x.lineTo(10,-8);x.lineTo(8,6);x.lineTo(0,14);x.lineTo(-8,6);x.closePath();x.fill();
+  const clube=TIMES_ATIVAS[idxRival][1][0];
+  const sigla=({ 'Real Madrid':'RM','Barcelona':'FCB','Manchester City':'MCI','Liverpool':'LFC','Arsenal':'AFC','Manchester United':'MU','Bayern de Munique':'FCB','Borussia Dortmund':'BVB','Paris Saint-Germain':'PSG','Inter de Milão':'INT','Milan':'ACM','Juventus':'JUV','Porto':'FCP','Benfica':'SLB','Ajax':'AFC','Atlético de Madrid':'ATM'})[clube]||clube.slice(0,3).toUpperCase();
+  x.fillStyle=(manga==='#111'||manga==='#003da5'||manga==='#004170')?'#fff':'#111';
+  x.font='bold 8px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(sigla,0,1);
+  x.restore();
+ }else{
+  forma('#fff',[[-14,-9],[14,-9],[14,9],[0,21],[-14,9]]);
+  x.font='20px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#000';x.fillText(bandeira,0,2);
+ }
+ circ('#fff',-50,-24,9);circ('#fff',50,-24,9);circ('#f1c27d',0,-36,18);
+ x.fillStyle='#4a2a12';x.beginPath();x.arc(0,-40,19,Math.PI,0);x.fill();
+ for(const i of [-14,-5,5,14])circ('#4a2a12',i,-54+Math.abs(i)/3,7);
+ circ('#fff',-7,-36,5);circ('#fff',7,-36,5);circ('#222',-7,-36,2.5);circ('#222',7,-36,2.5);
+ ret('#4a2a12',-12,-44,10,3);ret('#4a2a12',2,-44,10,3);
+ circ('#d99a62',0,-31,2.5);
+ x.strokeStyle='#8a2f1d';x.lineWidth=2;x.beginPath();x.arc(0,-28,6,.3,2.84);x.stroke();
+ forma('#1b1b2f',[[-21,28],[21,28],[24,48],[4,48],[0,38],[-4,48],[-24,48]]);
+ for(const s of [-1,1]){ret('#f1c27d',s*13-5,48,10,7);ret(camisa,s*13-6,55,12,14);ret(manga,s*13-6,55,12,4);ret('#111',s*13-7+s*2,69,14,7)}x.restore();
+ circ('#fff',bola.x,bola.y,bola.r);circ('#222',bola.x,bola.y,bola.r*.38);
+ requestAnimationFrame(desenha)}
+$('novo').onclick=()=>{clearTimeout(espera);$('jogo').hidden=true;$('menu').hidden=false;$('ranking').hidden=false;prepararPerfil();};
+traduz();prepararPerfil();reset();res=[];desenha();
+if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));}
+</script>
+</body>
+</html>
